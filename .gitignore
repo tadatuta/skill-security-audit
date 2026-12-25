@@ -2,3 +2,4 @@
 __pycache__/
 *.pyc
 /skill-security-audit.zip
+accepted-risks.json

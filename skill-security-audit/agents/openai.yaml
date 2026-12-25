@@ -1,4 +1,4 @@
 interface:
   display_name: "Skill Security Audit"
   short_description: "Review agent skills for security risks before installation"
-  default_prompt: "Use $skill-security-audit to review this skill before installation. If you find any issue or gap, stop and wait for my decision."
+  default_prompt: "Use $skill-security-audit to review this skill before installation. Show new and changed risks first. Recheck prior decisions and stop on open findings or gaps."

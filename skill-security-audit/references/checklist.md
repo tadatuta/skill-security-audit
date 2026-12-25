@@ -36,10 +36,10 @@ For every source, identify what is fetched, who controls the address and version
 | Low | A limited but real risk, such as disclosing a local path in diagnostics |
 | Unknown | Unreadable code, an unresolved dependency version, or incomplete inspection |
 
-Every severity pauses installation. If a match occurs only in an inert example the skill never instructs anyone to run, cite the evidence for dismissing it. When uncertain, keep the finding open.
+An unaccepted finding of any severity pauses installation. Recheck accepted risks on every version. Never carry consent through uncertainty. If a match occurs only in an inert example the skill never instructs anyone to run, cite the evidence for dismissing it. When uncertain, keep the finding open.
 
 ## Example finding
 
-> **R1 · High · STOP**. In `setup.sh:8`, a file is fetched from a mutable branch. In `SKILL.md:24`, the agent is told to execute it on first use. No integrity check occurs. The branch owner could change the code after the audit. Bundle the reviewed file, or pin and review its source and verify a trusted digest before execution. Abort on a mismatch.
+> **remote-setup · High · STOP**. In `setup.sh:8`, a file is fetched from a mutable branch. In `SKILL.md:24`, the agent is told to execute it on first use. No integrity check occurs. The branch owner could change the code after the audit. Bundle the reviewed file, or pin and review its source and verify a trusted digest before execution. Abort on a mismatch.
 
 Further reading includes OWASP guidance on [prompt injection](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html) and [software supply chain security](https://cheatsheetseries.owasp.org/cheatsheets/Software_Supply_Chain_Security_Cheat_Sheet.html). The checklist itself works offline.

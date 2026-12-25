@@ -61,7 +61,7 @@ PATTERNS = {
 RULES = {name: re.compile(pattern, re.IGNORECASE) for name, pattern in PATTERNS.items()}
 
 
-def inspect_text(data, item):
+def inspect_text(data, item, line_limit=MAX_LINES_PER_RULE):
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
@@ -81,7 +81,7 @@ def inspect_text(data, item):
         for name, rule in RULES.items():
             if rule.search(line):
                 lines = signals.setdefault(name, [])
-                if len(lines) < MAX_LINES_PER_RULE:
+                if line_limit is None or len(lines) < line_limit:
                     lines.append(number)
                 else:
                     item["gap"] = "line_list_truncated"
@@ -95,7 +95,9 @@ def identity(info):
 
 
 class Inventory:
-    def __init__(self):
+    def __init__(self, *, all_lines=False, capture=None):
+        self.line_limit = None if all_lines else MAX_LINES_PER_RULE
+        self.capture = capture
         self.entries = []
         self.total = 0
         self.root_mode = None
@@ -119,7 +121,10 @@ class Inventory:
                 return
         self.total += len(data)
         item["sha256"] = hashlib.sha256(data).hexdigest()
-        inspect_text(data, item)
+        inspect_text(data, item, self.line_limit)
+        if self.capture is not None and item["path"] in self.capture:
+            # Hash evidence from the same bytes used for tree_sha256.
+            self.capture[item["path"]] = data
 
     def walk(self, parent, name, prefix, depth, expected=None):
         if depth > MAX_DEPTH:
@@ -209,24 +214,30 @@ class Inventory:
         }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("snapshot", help="Directory containing one SKILL.md")
-    parser.add_argument("--expect", help="Previously reviewed tree_sha256")
-    args = parser.parse_args()
-    inventory = Inventory()
-    if (not args.snapshot.rstrip("/") or ".." in args.snapshot.split("/")
-            or args.snapshot.rstrip("/").endswith("/.")):
+def scan(snapshot, expected=None, *, all_lines=False, capture=None):
+    inventory = Inventory(all_lines=all_lines, capture=capture)
+    if (not snapshot.rstrip("/") or ".." in snapshot.split("/")
+            or snapshot.rstrip("/").endswith("/.")):
         inventory.errors.append({"reason": "invalid_snapshot_path"})
     elif os.name != "posix" or not hasattr(os, "O_NOFOLLOW") or os.scandir not in os.supports_fd:
         inventory.errors.append({"reason": "unsupported_platform"})
     else:
         try:
             # O_NOFOLLOW protects the last component. Its parent must be trusted.
-            inventory.walk(None, args.snapshot.rstrip("/"), "", 0)
+            inventory.walk(None, snapshot.rstrip("/"), "", 0)
         except OSError as exc:
             inventory.errors.append({"reason": "cannot_read_root", "errno": exc.errno})
-    code, report = inventory.report(args.expect)
+    return inventory.report(expected)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("snapshot", help="Directory containing one SKILL.md")
+    parser.add_argument("--expect", help="Previously reviewed tree_sha256")
+    parser.add_argument("--all-lines", action="store_true",
+                        help="Include every matching line number, even in long reference files")
+    args = parser.parse_args()
+    code, report = scan(args.snapshot, args.expect, all_lines=args.all_lines)
     print(json.dumps(report, ensure_ascii=True, indent=2))
     return code
 
